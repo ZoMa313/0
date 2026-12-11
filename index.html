@@ -105,6 +105,19 @@ main{position:relative;z-index:2}
 #iluvL{font-family:Cairo,Tahoma,sans-serif;font-size:15px;color:var(--ink);opacity:.7;margin-top:2px;transition:opacity .3s ease}
 #iluvT.out,#iluvL.out{opacity:0}
 #iluvM{font-family:Cairo,Tahoma,sans-serif;font-size:18px;color:var(--ink);margin:4px 0}
+
+.message-links{display:grid;grid-template-columns:1fr;gap:12px;margin:12px 0 28px}
+.message-link{width:100%;border:1px solid #e9b7c8;background:var(--card);color:var(--ink);border-radius:18px;padding:17px 16px;box-shadow:var(--shadow);display:flex;align-items:center;gap:12px;text-align:right;cursor:pointer;font-family:inherit}
+.message-link span{font-size:30px}.message-link b{font-size:16px;display:block}.message-link small{display:block;opacity:.7;margin-right:auto;font-size:12px}
+.message-page{display:none;position:fixed;inset:0;z-index:1000;background:linear-gradient(160deg,#fff4f7,#f9dce6);overflow-y:auto;padding:18px 14px 36px;color:#633449}
+.message-page.show{display:block}
+.message-page-inner{max-width:650px;margin:0 auto}
+.message-back{border:0;border-radius:24px;padding:10px 17px;background:#fff;color:#873d5b;box-shadow:0 4px 16px #9b52651c;font-family:inherit;font-size:14px;cursor:pointer}
+.message-page-icon{text-align:center;font-size:38px;margin:22px 0 4px}
+.message-page h2{margin:8px 0 20px;color:#b83e69;font-size:30px}
+.message-page-text{background:#fffdfd;border:1px solid #f0cbd7;border-radius:20px;padding:20px 17px;box-shadow:0 8px 28px #9b52651c;font-family:Cairo,Tahoma,sans-serif;font-size:15px;line-height:2.05;white-space:pre-line;text-align:right;overflow-wrap:anywhere}
+.message-back.bottom{display:block;margin:20px auto 0}
+@media(min-width:520px){.message-links{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -132,6 +145,12 @@ main{position:relative;z-index:2}
   <h2>رسائل صغيرة من قلبي ليكي 💌</h2>
   <div id="gifts"></div>
 
+  <h2>رسالتين مخصوص ليكي 💌</h2>
+  <div class="message-links">
+    <button class="message-link" type="button" onclick="openMessagePage(0)"><span>🎂</span><b>رسالة عيد ميلادك</b><small>كلام من قلبي ليكي</small></button>
+    <button class="message-link" type="button" onclick="openMessagePage(1)"><span>🎆</span><b>رسالة السنة الجديدة</b><small>بداية سنة وإحنا سوا</small></button>
+  </div>
+
   <h2>الصور 😍</h2>
   <div id="photos"></div>
 
@@ -143,6 +162,17 @@ main{position:relative;z-index:2}
   <h2>لأجمل واحدة في حياتي ❤️</h2>
   <div class="letter" id="letter"></div>
 </main>
+
+
+<section class="message-page" id="messagePage" aria-hidden="true">
+  <div class="message-page-inner">
+    <button class="message-back" type="button" onclick="closeMessagePage()">← رجوع للموقع</button>
+    <div class="message-page-icon" id="messagePageIcon">💌</div>
+    <h2 id="messagePageTitle">رسالة ليكي</h2>
+    <article class="message-page-text" id="messagePageText"></article>
+    <button class="message-back bottom" type="button" onclick="closeMessagePage()">❤️ رجوع</button>
+  </div>
+</section>
 
 <button id="mus" aria-label="فتح مشغل الأغاني" title="مشغل الأغاني"><span class="music-note">♫</span></button>
 <section id="musicPanel" aria-label="مشغل الأغاني">
@@ -227,8 +257,8 @@ function updatePlayer(){
   $('mpArtist').textContent=musicList[musicIndex].artist||'';
   $('mpHint').textContent=musicPlaying?'شغالة دلوقتي 🎶':'اضغط تشغيل للاستماع';
 }
-function loadTrack(i,autoplay){if(!musicList.length)return;musicIndex=(i+musicList.length)%musicList.length;playerAudio.src=musicList[musicIndex].src;updatePlayer();if(autoplay)playTrack();}
-function playTrack(){if(!musicList.length)return;playerAudio.play().then(function(){musicPlaying=true;$('mpPlay').textContent='Ⅱ';updatePlayer()}).catch(function(){$('mpHint').textContent='تعذر تشغيل الملف الصوتي';});}
+function loadTrack(i,autoplay){if(!musicList.length)return;musicIndex=(i+musicList.length)%musicList.length;playerAudio.pause();musicPlaying=false;playerAudio.src=musicList[musicIndex].src;playerAudio.load();$('mpPlay').textContent='▶';updatePlayer();if(autoplay)playTrack();}
+function playTrack(){if(!musicList.length)return;if(!playerAudio.src){loadTrack(musicIndex,false);}if(playerAudio.readyState===0)playerAudio.load();playerAudio.play().then(function(){musicPlaying=true;$('mpPlay').textContent='Ⅱ';updatePlayer()}).catch(function(){$('mpPlay').textContent='▶';musicPlaying=false;$('mpHint').textContent='تعذر تشغيل الملف الصوتي، جرّب الضغط مرة تانية';});}
 $('mus').onclick=function(){$('musicPanel').classList.toggle('open')};
 $('mpClose').onclick=function(){$('musicPanel').classList.remove('open')};
 $('mpPlay').onclick=function(){if(musicPlaying){playerAudio.pause();musicPlaying=false;$('mpPlay').textContent='▶';updatePlayer()}else playTrack()};
@@ -299,6 +329,18 @@ setInterval(function(){
   setTimeout(function(){i=(i+1)%L.length;show(i);T.classList.remove('out');N.classList.remove('out')},300);
 },3000);
 })();
+
+var longMessages = ["عيد ميلاد بنتي وحبيبتي وكل اللي ليا، أول عيد ميلاد يعدي علينا وإحنا مع بعض، ومعايا أحلى وأحن قلب في الدنيا كلها. 🎂💗\n\nعندي كلام كتير عايز أقولهولك، وأول حاجة إنك أحلى حاجة حصلت في حياتي وأجمل صدفة عرفتها. أول مرة اتكلمنا فيها، والسنة والشهر واليوم، وكل كلمة كانت بيننا، كل ده هيفضل في بالي ومش هنساه أبدًا. 💞\n\nكل سنة وإنتي مختلفة عن أي حد، وكل سنة وإنتي ترجمة لكل حاجة حلوة في حياتي، وحاجة بعجز عن وصفها. كل سنة وإحنا سند وضهر لبعض، ومتزعليش مني لو بقولك اعملي كذا ومتعمليش كذا، ده والله بيكون من خوفي عليكي يا نور عيني. 🥹❤️\n\nإنتي أجمل وأحن بنوتة في الدنيا، واختيارك من وسط ناس كتير كان أحلى قرار. كل سنة وإنتي طيبة، وكل سنة وإنتي معايا، وسنة حلوة علينا يا رب والعمر كله سوا. دي كانت من أجمل السنين اللي عدت عليا بوجودك، وإن شاء الله كل السنين الجاية نكون مع بعض. 🌷\n\nمش ندمان ولا هندم إني اخترتك شريكة لحياتي؛ نفسي أوريكي قد إيه بحبك، وقد إيه ممكن أعمل علشان تفضلي معايا. بحس معاكي بإحساس مش بلاقيه مع حد تاني، ومستعد أعمل أي حاجة عشان أرضيكي وأشوفك مبسوطة. 💗\n\nيمكن متتخيليش، بس إنتي أكتر حد لمس قلبي من غير ما يقصد. كل مرة بتكلم معاكي بحس إني بهرب من تعب الدنيا، وإن صوتك هو المكان اللي برتاح فيه، وبحس إني لاقي نفسي معاكي. كل تفصيلة فيكي بتخليني أصدق إن الحب الحقيقي موجود. ✨\n\nبحبك لأن وجودك لوحده أمان وراحة، ولأنك بتفهميني وبتطمنيني من غير ما أشرح كتير. بحبك لأنك دايمًا السبب في ضحكتي وهدوئي، ولأنك علمتيني أحب وأنا مطمن ومش خايف أتوجع، وبقيتي الحاجة اللي بتدي لكل يوم بعيشه معنى. ❤️\n\nإنتي مش عادية، إنتي الحياة اللي كنت مستنيها، وضحكنا وهزارنا وكل تفاصيلنا مع بعض ليها طعم تاني. إنتي سعادتي وجنتي، وبداية الكلام ونهايته، وإنتي أهلي وناسي في الدنيا. 🫶\n\nالدنيا كلها متسواش حاجة مقارنة بإنك تكوني جنبي طول العمر، وألف خناقة معاكي أحسن من أي ضحكة مع غيرك. بقيت بخاف أخسرك، وبعمل كل اللي أقدر عليه عشان نكمل سوا، وعشان وعودنا لبعض نسعى سوا إننا نوفي بيها ومش هنبعد عن بعض مهما حصل؛ إحنا بنكمل بعض. 💍\n\nحياتي اتبنت معاكي، وإنتي الوحيدة اللي تستاهل أتعب وأسعى علشان نكون مع بعض تحت سقف واحد. الناس شايفة إننا من غير مشاكل، بس الحقيقة إن حتى زعَلنا وخناقاتنا بتقربنا أكتر وتخلينا نتمسك ببعض عشان ملناش غير بعض، وهفضل أسعى من قلبي إنك تكوني من نصيبي. ❤️\n\nالنهاردة يوم مش عادي، عيد ميلادك يا أحلى وأجمل بنوتة في الدنيا. يا رب ضحكتك الحلوة تفضل مرسومة على وشك وأشوفك مبسوطة دايمًا. 🎂🎉\n\nمهما أتكلم عنك مفيش كلام يوفيكي حقك، ومفيش زيك أصلًا. كل سنة وإنتي في قلبي، وحبي ليكي بيزيد كل يوم، وكل سنة وإنتي حياتي ودنيتي كلها، وكل سنة وإنتي مطلعة عيني بس برضه أغلى حاجة عندي. 🥰\n\nيا رب يقدرني وأخليكي أسعد واحدة في الدنيا، وميحرمنيش من وجودك جنبي، ويخليكي ليا وتحققي كل اللي نفسك فيه يا أغلى من روحي. عقبال سنين كتير وإحنا مع بعض يا روح قلبي. 💖", "سنة جديدة سعيدة على بنتي وحبيبتي وكل اللي ليا، أول سنة جديدة تدخل علينا وإحنا مع بعض، ومعايا أحلى وأحن قلب في الدنيا كلها. 🎆❤️\n\nعندي كلام كتير عايز أقولهولك، وأول حاجة إنك أحلى حاجة حصلت في حياتي وأجمل صدفة عرفتها. أول مرة اتكلمنا فيها، والسنة والشهر واليوم، وكل كلمة كانت بيننا، كل ده هيفضل في بالي ومش هنساه أبدًا. 💞\n\nكل سنة وإنتي مختلفة عن أي حد، وكل سنة وإنتي ترجمة لكل حاجة حلوة في حياتي، وحاجة بعجز عن وصفها. كل سنة وإحنا سند وضهر لبعض، ومتزعليش مني لو بقولك اعملي كذا ومتعمليش كذا، ده والله بيكون من خوفي عليكي يا نور عيني. 🥹\n\nإنتي أجمل وأحن بنوتة في الدنيا، واختيارك من وسط ناس كتير كان أحلى قرار. كل سنة وإنتي طيبة، وكل سنة وإنتي معايا، وسنة جديدة حلوة علينا يا رب والعمر كله سوا. دي كانت من أجمل السنين اللي عدت عليا بوجودك، وإن شاء الله السنة الجديدة وكل السنين الجاية نكون مع بعض. 🌟\n\nمش ندمان ولا هندم إني اخترتك شريكة لحياتي؛ نفسي أوريكي قد إيه بحبك، وقد إيه ممكن أعمل علشان تفضلي معايا. بحس معاكي بإحساس مش بلاقيه مع حد تاني، ومستعد أعمل أي حاجة عشان أرضيكي وأشوفك مبسوطة. 💗\n\nيمكن متتخيليش، بس إنتي أكتر حد لمس قلبي من غير ما يقصد. كل مرة بتكلم معاكي بحس إني بهرب من تعب الدنيا، وإن صوتك هو المكان اللي برتاح فيه، وبحس إني لاقي نفسي معاكي. كل تفصيلة فيكي بتخليني أصدق إن الحب الحقيقي موجود. ✨\n\nبحبك لأن وجودك لوحده أمان وراحة، ولأنك بتفهميني وبتطمنيني من غير ما أشرح كتير. بحبك لأنك دايمًا السبب في ضحكتي وهدوئي، ولأنك علمتيني أحب وأنا مطمن ومش خايف أتوجع، وبقيتي الحاجة اللي بتدي لكل يوم بعيشه معنى. ❤️\n\nإنتي مش عادية، إنتي الحياة اللي كنت مستنيها، وضحكنا وهزارنا وكل تفاصيلنا مع بعض ليها طعم تاني. إنتي سعادتي وجنتي، وبداية الكلام ونهايته، وإنتي أهلي وناسي في الدنيا. 🫶\n\nالدنيا كلها متسواش حاجة مقارنة بإنك تكوني جنبي طول العمر، وألف خناقة معاكي أحسن من أي ضحكة مع غيرك. بقيت بخاف أخسرك، وبعمل كل اللي أقدر عليه عشان نكمل سوا، وعشان وعودنا لبعض نسعى سوا إننا نوفي بيها ومش هنبعد عن بعض مهما حصل؛ إحنا بنكمل بعض. 💍\n\nحياتي اتبنت معاكي، وإنتي الوحيدة اللي تستاهل أتعب وأسعى علشان نكون مع بعض تحت سقف واحد. الناس شايفة إننا من غير مشاكل، بس الحقيقة إن حتى زعَلنا وخناقاتنا بتقربنا أكتر وتخلينا نتمسك ببعض عشان ملناش غير بعض، وهفضل أسعى من قلبي إنك تكوني من نصيبي. ❤️\n\nالسنة الجديدة بدأت ومش يوم عادي، ده بداية جديدة مع أحلى وأجمل بنوتة في الدنيا. يا رب ضحكتك الحلوة تفضل مرسومة على وشك وأشوفك مبسوطة دايمًا. 🎇\n\nمهما أتكلم عنك مفيش كلام يوفيكي حقك، ومفيش زيك أصلًا. كل سنة وإنتي في قلبي، وحبي ليكي بيزيد كل يوم، وكل سنة وإنتي حياتي ودنيتي كلها، وكل سنة وإنتي مطلعة عيني بس برضه أغلى حاجة عندي. 🥰\n\nيا رب يقدرني وأخليكي أسعد واحدة في الدنيا، وميحرمنيش من وجودك جنبي، ويخليكي ليا وتحققي كل اللي نفسك فيه يا أغلى من روحي. عقبال سنين كتير وسنين جديدة وإحنا مع بعض يا روح قلبي. 💖"];
+function openMessagePage(which){
+  var page=document.getElementById('messagePage');
+  document.getElementById('messagePageTitle').textContent=which===0?'عيد ميلادك يا حنين 🎂':'سنة جديدة وإحنا سوا 🎆';
+  document.getElementById('messagePageIcon').textContent=which===0?'🎂💗':'🎆❤️';
+  document.getElementById('messagePageText').textContent=longMessages[which];
+  page.classList.add('show');page.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';page.scrollTop=0;
+}
+function closeMessagePage(){
+  var page=document.getElementById('messagePage');page.classList.remove('show');page.setAttribute('aria-hidden','true');document.body.style.overflow='';
+}
 </script>
 </body>
 </html>
